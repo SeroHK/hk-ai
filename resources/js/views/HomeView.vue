@@ -136,8 +136,8 @@
       </div>
     </section>
 
-    <!-- Slot for AdSupportStrip (mounted in Milestone 6) -->
-    <slot name="ad-strip" />
+    <!-- Ad / Support Strip (Feature-Flagged via VITE_ENABLE_ADS) -->
+    <AdSupportStrip />
 
     <!-- Saved Reading List Active Banner -->
     <section
@@ -413,6 +413,7 @@ import {
   X,
 } from 'lucide-vue-next';
 import NewsCard from '../components/NewsCard.vue';
+import AdSupportStrip from '../components/AdSupportStrip.vue';
 import { useReadingMode } from '../composables/useReadingMode';
 import { useEngagementStore } from '../composables/useEngagementStore';
 import { getSourceTypeMeta } from '../utils/formatters';
