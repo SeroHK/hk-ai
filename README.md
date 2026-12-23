@@ -1,66 +1,136 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# HK.AI (`hkai.news`) — Daily AI News, Without the Buzzwords
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**HK.AI** is a full-stack **Laravel 11 + Vue 3 SPA** monorepo that aggregates AI news from official research labs, gaming outlets, YouTube podcasts, and tech publications—then enriches every story with a one-click **Technical ↔ ✨ Simple Mode** toggle that translates dense jargon into plain English with everyday analogies.
 
-## About Laravel
+Crafted by **Heddy Kurniawan (HK)** (`@SeroHK`).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Key Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Technical ↔ ✨ Simple Mode Switch:** Smoothly cross-fades every headline and summary on the page between concise factual technical summaries and plain-English explanations—persisted in `localStorage`.
+- **Multi-Source Ingestion Pipeline (`php artisan news:fetch`):** Pulls RSS 2.0, Atom, and YouTube Channel Atom feeds across 4 source types (`official`, `gaming`, `podcast`, `industry`), filters general gaming feeds by AI keywords, deduplicates by `guid` / `source_url`, and enriches stories with strict JSON output from any OpenAI-compatible LLM (Groq or Gemini).
+- **Top Daily Digest & Smart Filtering:** 48-hour high-signal digest strip (`relevance_score >= 8`), category pills, source-type chips, `Latest` vs `Most Popular` sort, clickable tags, and 300ms debounced search.
+- **Reader Engagement & Deep-Link Sharing:**
+  - Session-deduplicated views via `IntersectionObserver` + original article clicks (`POST /api/news/{id}/view`).
+  - Optimistic like button with pop animation and safe rollback (`POST /api/news/{id}/like`).
+  - Local Saved Reading List (`Bookmark` icon + live navbar counter).
+  - Shareable story URLs (`/?story=<slug>`) with clipboard copy / Web Share API fallback and spotlight highlight banner.
+- **Feature-Flagged Ad/Support Strip (`VITE_ENABLE_ADS`):** Launches ad-free (`false`) with a sleek community support banner, or flips to a zero-layout-shift (`min-h-[130px]`) 2/3 sponsored + 1/3 support layout when enabled (`true`).
+- **Creator Support Hub (`/support`):** Linktree-style page driven dynamically by `GET /api/support-links` with transparent affiliate disclosure labels and `rel="noopener noreferrer sponsored"`.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Tech Stack
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+| Layer | Technology |
+| --- | --- |
+| **Backend** | Laravel 11 (PHP 8.2+), Eloquent ORM, REST API (`routes/api.php`) |
+| **Database** | SQLite locally; PostgreSQL (Neon / Supabase) or MySQL in production |
+| **Frontend** | Vue 3 (`<script setup>`), Vue Router 4, Tailwind CSS (`darkMode: 'class'`), Lucide icons, Vite |
+| **AI Enrichment** | OpenAI-compatible HTTP client (Groq `llama-3.3-70b-versatile` or Gemini) with structured JSON output & 429 retry backoff |
+| **Deployment** | Multi-stage `Dockerfile` (Node 20 + Composer + PHP 8.2-FPM/Nginx) + GitHub Actions 6-hour cron |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Security & Resilience Hardening
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- **XXE & DoS Defense on RSS/Atom Parsing:** Rejects XML containing `<!DOCTYPE` or `<!ENTITY`, parses with `LIBXML_NONET`, enforces a 5 MB payload cap, and uses a `Cache::lock` to prevent overlapping ingestion runs.
+- **Prompt Injection & Output Sanitization:** Strips HTML/scripts from feed bodies, instructs the LLM to treat article text as untrusted data, and validates/sanitizes all returned JSON fields before persistence.
+- **Safe URL Enforcement:** `NewsItem::sanitizeUrl()` and client-side `safeExternalUrl()` allow only `http://` and `https://` URLs (blocking `javascript:` / `data:` payloads), and the Vue frontend avoids `v-html` completely.
+- **Timing-Safe Cron Auth:** `POST /api/cron/fetch-news` validates `X-Cron-Secret` via `hash_equals()` and fails closed (`503`) if `CRON_SECRET` is unset or shorter than 16 characters.
+- **Rate Limiting & Atomic Counters:** Throttled API endpoints (`120/min` reads, `60/min` views, `30/min` likes, `5/min` cron), strict query validation (including `ids` cap and LIKE wildcard escaping), and atomic SQL `increment`/`decrement` floored at `0`.
+- **Defense-in-Depth Headers:** Global `SecurityHeaders` middleware adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and `HSTS` in production.
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+## Local Development Setup
 
-## Contributing
+### 1. Install Dependencies & Configure Environment
+```bash
+composer install
+npm ci
+cp .env.example .env
+php artisan key:generate
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Configure your `.env` (SQLite works out of the box):
+```env
+APP_NAME="HK.AI"
+DB_CONNECTION=sqlite
 
-## Code of Conduct
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_API_KEY=your_groq_or_gemini_api_key
+LLM_MODEL=llama-3.3-70b-versatile
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+CRON_SECRET=replace-with-a-random-32-char-secret
+VITE_ENABLE_ADS=false
+```
 
-## Security Vulnerabilities
+### 2. Migrate & Seed Demo Stories
+```bash
+php artisan migrate --seed
+```
+This seeds 12 pre-enriched AI stories (`NewsDemoSeeder`) and the creator support links (`SupportLinkSeeder`) so the app looks populated immediately.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 3. Run Locally
+In two terminals:
+```bash
+php artisan serve
+npm run dev
+```
+Open `http://127.0.0.1:8000`.
+
+### 4. Fetch Live AI News Manually
+```bash
+# Preview feed parsing without calling the LLM
+php artisan news:fetch --dry-run --limit=3
+
+# Fetch and enrich live stories via your configured LLM
+php artisan news:fetch --limit=5
+```
+
+### 5. Run Automated Tests
+```bash
+php artisan test
+```
+
+---
+
+## REST API Reference
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/news` | Paginated feed (`12`/page) with `category`, `source_type`, `search`, `ids`, `sort` (`latest` \| `popular`), plus `featured_digest` (top 4 from last 48h). |
+| `GET` | `/api/news/{slug}` | Fetch a single story by slug for deep-linked `/?story=<slug>` shares. |
+| `POST` | `/api/news/{id}/view` | Atomically increment `views_count` (throttled `60/min`). |
+| `POST` | `/api/news/{id}/like` | Body `{ "action": "like" \| "unlike" }`; atomically updates `likes_count` with floor `0` (throttled `30/min`). |
+| `GET` | `/api/support-links` | Returns active support links grouped into `direct_support`, `affiliate_tools`, and `socials`. |
+| `POST` | `/api/cron/fetch-news` | Triggers `php artisan news:fetch`; requires `X-Cron-Secret` header matching `CRON_SECRET`. |
+
+---
+
+## Free Cloud Deployment (Render + Neon/Supabase Postgres + GitHub Actions)
+
+1. **Create a Free PostgreSQL Database** on [Neon](https://neon.tech) or [Supabase](https://supabase.com) and copy the connection details.
+2. **Deploy Container on [Render](https://render.com) (or Koyeb):**
+   - Connect your `SeroHK/hk-ai` GitHub repo and choose **Docker** runtime (automatically uses `./Dockerfile`).
+   - Set environment variables:
+     - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-app.onrender.com`
+     - `APP_KEY=base64:...` (generate locally with `php artisan key:generate --show`)
+     - `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT=5432`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSLMODE=require`
+     - `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`
+     - `CRON_SECRET` (strong random 32+ char secret)
+     - `AUTO_SEED_DEMO=true` (optional on first deploy, then set to `false`)
+   - Set Health Check Path to `/up`.
+3. **Enable Automated 6-Hour News Fetching (GitHub Actions):**
+   - In GitHub repo **Settings → Secrets and variables → Actions**, add:
+     - `APP_URL` = `https://your-app.onrender.com`
+     - `CRON_SECRET` = same secret set on Render
+   - `.github/workflows/fetch-news.yml` will automatically trigger `POST /api/cron/fetch-news` every 6 hours (and can be triggered manually via **Actions → Fetch Daily AI News → Run workflow**).
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT — Crafted by **Heddy Kurniawan (HK)**.

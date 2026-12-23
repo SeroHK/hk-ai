@@ -68,7 +68,7 @@ return [
         [
             'name' => 'No Priors Podcast',
             'type' => 'podcast',
-            'url' => 'https://www.youtube.com/feeds/videos.xml?channel_id=UCSI7h9HYsY0RPd6l4-2-L7A',
+            'url' => 'https://www.youtube.com/feeds/videos.xml?channel_id=UCSI7h9hydQ40K5MJHnCrQvw',
             'default_category' => 'Podcasts & Discussions',
         ],
         [
@@ -80,7 +80,7 @@ return [
         [
             'name' => 'Last Week in AI',
             'type' => 'podcast',
-            'url' => 'https://www.lastweekin.ai/feed',
+            'url' => 'https://lastweekin.ai/feed',
             'default_category' => 'Podcasts & Discussions',
         ],
 
