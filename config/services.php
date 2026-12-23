@@ -31,4 +31,15 @@ return [
         ],
     ],
 
+    'llm' => [
+        'base_url' => rtrim((string) env('LLM_BASE_URL', 'https://api.groq.com/openai/v1'), '/'),
+        'api_key' => env('LLM_API_KEY'),
+        'model' => env('LLM_MODEL', 'llama-3.3-70b-versatile'),
+        'timeout' => (int) env('LLM_TIMEOUT', 30),
+    ],
+
+    'cron' => [
+        'secret' => env('CRON_SECRET'),
+    ],
+
 ];
