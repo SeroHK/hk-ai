@@ -3,7 +3,65 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100;
   }
+}
+
+/* Smooth cross-fade when toggling Technical <-> Simple Mode */
+.mode-fade-enter-active,
+.mode-fade-leave-active {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.mode-fade-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.mode-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+
+/* Optimistic heart pop animation */
+@keyframes heartPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.32);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-heart-pop {
+  animation: heartPop 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Toast slide transition */
+.toast-slide-enter-active,
+.toast-slide-leave-active {
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast-slide-enter-from,
+.toast-slide-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 14px);
+}
+
+/* Hide scrollbars cleanly for horizontal pill rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
